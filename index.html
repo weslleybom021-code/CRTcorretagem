@@ -159,7 +159,7 @@ textarea{min-height:76px;resize:vertical}
 .modal{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:70;display:none;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 20px 28px;animation:up .2s ease-out}
 @media(min-width:600px){.modal{align-items:center}.sheet{border-radius:20px}}
-@frames up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 .sheet-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
 .sheet-h h3{font-size:1.15rem;letter-spacing:-.01em}
 .sheet-f{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
@@ -168,7 +168,7 @@ textarea{min-height:76px;resize:vertical}
 #auth,#loading{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
 #loading{z-index:95;flex-direction:column;gap:14px;color:var(--muted)}
 .spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:sp .8s linear infinite}
-@frames sp{to{transform:rotate(360deg)}}
+@keyframes sp{to{transform:rotate(360deg)}}
 .auth-card{width:100%;max-width:400px;padding:28px 24px}
 .auth-card .logo{width:48px;height:48px;border-radius:14px;margin:0 auto 14px}
 .auth-card h2{text-align:center;font-size:1.35rem;letter-spacing:-.02em}
@@ -330,6 +330,7 @@ nav .nb{position:absolute;top:5px;left:calc(50% + 6px);background:var(--danger);
       <button class="btn btn-p" style="width:100%" id="authBtn" type="submit">Entrar</button>
     </form>
     <button class="link" id="forgot" type="button">Esqueci minha senha</button>
+    <button class="link" type="button" onclick="openCloudModal()" style="margin-top:8px;color:var(--muted);font-size:.78rem">Alterar URL / Chave do servidor</button>
     <p class="auth-foot">Seus dados ficam protegidos na sua conta e sincronizam entre seus aparelhos.</p>
   </div>
 </div>
@@ -391,6 +392,24 @@ nav .nb{position:absolute;top:5px;left:calc(50% + 6px);background:var(--danger);
   </div>
 </div>
 
+<div class="modal" id="mCloud" onclick="if(event.target===this)closeModal('mCloud')">
+  <div class="sheet">
+    <div class="sheet-h"><h3>Configurar Nuvem (Supabase)</h3><button class="icon-btn" type="button" onclick="closeModal('mCloud')" aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <p class="meta" style="margin-bottom:14px">Estes dados ficam salvos <b>apenas neste navegador</b> e não são enviados para o repositório público.</p>
+    <form id="cloudForm">
+      <label class="fld"><span>Project URL *</span><input id="cUrl" type="url" placeholder="https://seu-projeto.supabase.co" required></label>
+      <label class="fld"><span>Anon Public Key *</span><input id="cKey" type="text" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." required></label>
+      <div class="sheet-f" style="justify-content:space-between">
+        <button type="button" class="btn btn-d btn-sm" id="cClearBtn">Desconectar</button>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn btn-o" onclick="closeModal('mCloud')">Cancelar</button>
+          <button type="submit" class="btn btn-p">Salvar e recarregar</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div id="lb" onclick="this.style.display='none'"><img id="lbImg" alt="Foto ampliada"></div>
 <div id="fv">
   <div id="fvBar"><span id="fvName"></span>
@@ -407,10 +426,16 @@ nav .nb{position:absolute;top:5px;left:calc(50% + 6px);background:var(--danger);
    Preencha com os dados do seu projeto Supabase (veja o arquivo
    Guia_Publicacao_Online.md). Deixe vazio para usar só neste aparelho.
    ===================================================================== */
-const CLOUD={
-  url:'',   // ex.: 'https://abcdefgh.supabase.co'
-  :''    // chave "anon public" do projeto
-};
+// Chave de armazenamento da configuração na nuvem (fica salva apenas no navegador de quem acessa)
+const CFG_KEY = 'corretor_cloud_cfg_v1';
+function getCloudCfg() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CFG_KEY));
+    if (saved && saved.url && saved.key) return saved;
+  } catch (e) {}
+  return { url: '', key: '' };
+}
+const CLOUD = getCloudCfg();
 const BUCKET='crm-files';
 
 const KEY='corretor_crm_v1';
@@ -821,7 +846,21 @@ $('themeBtn').addEventListener('click',()=>{theme=theme==='dark'?'light':'dark';
 function openModal(id){$(id).style.display='flex';document.body.style.overflow='hidden'}
 function closeModal(id){$(id).style.display='none';document.body.style.overflow=''}
 function openModalNeedsClient(id){if(!state.people.length){alert('Cadastre um cliente primeiro na aba Clientes.');return}openModal(id)}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){['mP','mC','mE'].forEach(closeModal);act.closeFile();$('lb').style.display='none'}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){['mP','mC','mE','mCloud'].forEach(closeModal);act.closeFile();$('lb').style.display='none'}});
+$('cloudForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const url=$('cUrl').value.trim().replace(/\/+$/,'');
+  const key=$('cKey').value.trim();
+  if(!url||!key)return;
+  localStorage.setItem(CFG_KEY,JSON.stringify({url,key}));
+  location.reload();
+});
+$('cClearBtn').addEventListener('click',()=>{
+  if(confirm('Desconectar o servidor Supabase deste navegador? Seus dados na nuvem não serão apagados.')){
+    localStorage.removeItem(CFG_KEY);
+    location.reload();
+  }
+});
 
 /* ---------- Navegação e formulários ---------- */
 $('pPhase').innerHTML=PHASES.slice(0,4).map(p=>`<option>${p}</option>`).join('');
@@ -1109,16 +1148,29 @@ function renderWeekInfo(){
   else{el.textContent=savedTxt||'Salvo neste aparelho';el.classList.toggle('bad',!savedOk);el.classList.remove('busy')}
   renderAccount();
 }
+function openCloudModal(){
+  $('cUrl').value = CLOUD.url || '';
+  $('cKey').value = CLOUD.key || '';
+  $('cClearBtn').style.display = cloudOn ? 'inline-flex' : 'none';
+  openModal('mCloud');
+}
+
 function renderAccount(){
   const c=$('acctCard');if(!c)return;
   if(!cloudOn){
-    c.innerHTML=`<h3>Conta e sincronização</h3><p class="meta">Modo local: seus dados ficam apenas neste aparelho. Para ter login e usar o mesmo cadastro no computador e no tablet, ative o servidor seguindo o arquivo <b>Guia_Publicacao_Online.md</b>.</p>`;
+    c.innerHTML=`<h3>Conta e sincronização</h3>
+      <p class="meta" style="margin-bottom:12px">Modo local: seus dados ficam apenas neste aparelho. Configure sua URL e Key do Supabase uma única vez para ativar o login e a sincronização na nuvem sem expor suas chaves no código.</p>
+      <button class="btn btn-p btn-sm" onclick="openCloudModal()">${ic('sync')} Configurar servidor (Supabase)</button>`;
     return;
   }
   if(!user){c.innerHTML='';return}
   c.innerHTML=`<h3>Minha conta</h3>
     <div class="acct-row"><div class="avatar">${esc((user.email||'?')[0].toUpperCase())}</div><div style="min-width:0"><b>${esc(user.email)}</b><div class="meta">${esc(syncTxt||'Conectado')}</div></div></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" onclick="syncNow()">${ic('sync')} Sincronizar agora</button><button class="btn btn-o" onclick="logout()">Sair da conta</button></div>`;
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-p" onclick="syncNow()">${ic('sync')} Sincronizar agora</button>
+      <button class="btn btn-o" onclick="openCloudModal()">Configurar servidor</button>
+      <button class="btn btn-o" onclick="logout()">Sair da conta</button>
+    </div>`;
 }
 
 function renderEvents(){
