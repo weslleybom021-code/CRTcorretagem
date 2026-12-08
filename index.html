@@ -159,7 +159,7 @@ textarea{min-height:76px;resize:vertical}
 .modal{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:70;display:none;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 20px 28px;animation:up .2s ease-out}
 @media(min-width:600px){.modal{align-items:center}.sheet{border-radius:20px}}
-@keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@frames up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 .sheet-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
 .sheet-h h3{font-size:1.15rem;letter-spacing:-.01em}
 .sheet-f{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
@@ -168,7 +168,7 @@ textarea{min-height:76px;resize:vertical}
 #auth,#loading{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
 #loading{z-index:95;flex-direction:column;gap:14px;color:var(--muted)}
 .spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:sp .8s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
+@frames sp{to{transform:rotate(360deg)}}
 .auth-card{width:100%;max-width:400px;padding:28px 24px}
 .auth-card .logo{width:48px;height:48px;border-radius:14px;margin:0 auto 14px}
 .auth-card h2{text-align:center;font-size:1.35rem;letter-spacing:-.02em}
@@ -409,7 +409,7 @@ nav .nb{position:absolute;top:5px;left:calc(50% + 6px);background:var(--danger);
    ===================================================================== */
 const CLOUD={
   url:'',   // ex.: 'https://abcdefgh.supabase.co'
-  key:''    // chave "anon public" do projeto
+  :''    // chave "anon public" do projeto
 };
 const BUCKET='crm-files';
 
@@ -1185,33 +1185,5 @@ async function boot(){
 }
 boot();
 </script>
-</body>
-</html>
-
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Projeto Supabase</title>
-</head>
-<body>
-  <h1>Conexão Supabase</h1>
-  <pre id="status">Testando conexão...</pre>
-
-  <script type="module">
-    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-
-    const supabaseUrl = 'https://SUA-URL-AQUI.supabase.co';
-    const supabaseKey = 'sb_publishable_V05XUBTfFraey-cDnQzEXA_WqDAsYKq';
-    const supabase = createClient(supabaseUrl, supabaseKey);
-
-    // Verifica se o cliente inicializou e testa a sessão atual
-    const { data, error } = await supabase.auth.getSession();
-
-    document.getElementById('status').textContent = error
-      ? `Erro: ${error.message}`
-      : 'Conectado ao Supabase com sucesso!';
-  </script>
 </body>
 </html>
